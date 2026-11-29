@@ -1,5 +1,5 @@
-{ img2fpc - compressione GBA/NDS: LZ77 (0x10, VRAM-safe) e RLE (0x30).
-  Porting fedele di cprs_lz.cpp / cprs_rle.cpp di grit. }
+{ img2fpc - GBA/NDS compression: LZ77 (0x10, VRAM-safe) and RLE (0x30).
+  Faithful port of grit's cprs_lz.cpp / cprs_rle.cpp. }
 unit gp_cprs;
 
 {$mode objfpc}{$H+}{$R-}{$Q-}
@@ -9,7 +9,7 @@ interface
 type
   TBytes = array of Byte;
 
-{ Restituiscono il buffer compresso (dimensione ALIGN4, header incluso). }
+{ Return the compressed buffer (ALIGN4 size, header included). }
 function Lz77Compress(const src: TBytes; srcS: Integer): TBytes;
 function RleCompress(const src: TBytes; srcS: Integer): TBytes;
 

@@ -1,6 +1,6 @@
-{ img2fpc - convertitore immagini per fpc4nds (sottoinsieme Pascal di grit).
-  Uso: img2fpc <immagine> [opzioni grit] [-ff<file.grit>]
-  Output: <dst>.s (GNU as) + <dst>.inc (header Pascal). }
+{ img2fpc - image converter for fpc4nds (Pascal subset of grit).
+  Usage: img2fpc <image> [grit options] [-ff<file.grit>]
+  Output: <dst>.s (GNU as) + <dst>.inc (Pascal header). }
 program img2fpc;
 
 {$mode objfpc}{$H+}
@@ -77,9 +77,9 @@ var
 begin
   if (ParamCount < 1) or (ParamStr(1) = '-h') or (ParamStr(1) = '--help') then
   begin
-    WriteLn('img2fpc - convertitore immagini GBA/NDS per Free Pascal (compatibile grit)');
-    WriteLn('Uso: img2fpc <immagine.bmp|png> [opzioni grit] [-ff<file.grit>]');
-    WriteLn('Opzioni: -g -gb -gB{n} -gT{rgb|!} -gz -gu -ga -gA -p -p! -ps -pe -pn -pT -pu -pz');
+    WriteLn('img2fpc - GBA/NDS image converter for Free Pascal (grit compatible)');
+    WriteLn('Usage: img2fpc <image.bmp|png> [grit options] [-ff<file.grit>]');
+    WriteLn('Options: -g -gb -gB{n} -gT{rgb|!} -gz -gu -ga -gA -p -p! -ps -pe -pn -pT -pu -pz');
     WriteLn('         -m -m! -mR{!|4|8|a|tfp} -mL{f|s|a} -mp -ma -mu -mz -Mw -Mh -MRp');
     WriteLn('         -a{l,r,t,b,w,h} -tw -th -tc -U -Z{!|l|r|0} -ft{s|!} -fh! -fp -o -s -ff');
     Halt(ParamCount);
@@ -88,10 +88,10 @@ begin
   i := 1;
   if (Length(args) < 2) or (args[1][1] = '-') then
   begin
-    WriteLn(StdErr, 'img2fpc: nessun file sorgente'); Halt(1);
+    WriteLn(StdErr, 'img2fpc: no source file'); Halt(1);
   end;
   if (Length(args) > 2) and (args[2] <> '') and (args[2][1] <> '-') then
-    WriteLn(StdErr, 'img2fpc: più file sorgente non supportati, uso solo ', args[1]);
+    WriteLn(StdErr, 'img2fpc: multiple source files not supported, using only ', args[1]);
   FillChar(gr, SizeOf(gr), 0);
   GritInit(gr);
   gr.srcPath := StringReplace(args[i], '\', '/', [rfReplaceAll]);

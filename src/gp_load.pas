@@ -1,6 +1,6 @@
-{ img2fpc - loader BMP e PNG (senza FreeImage).
-  Riproduce il risultato di FreeImage + fi2dib di grit: DIB top-down,
-  palette con le voci del file e il resto a zero. }
+{ img2fpc - BMP and PNG loader (no FreeImage).
+  Reproduces the result of FreeImage + grit's fi2dib: top-down DIB,
+  palette with the file's entries, the rest filled as FreeImage does. }
 unit gp_load;
 
 {$mode objfpc}{$H+}{$R-}{$Q-}
@@ -141,7 +141,7 @@ var
   s, d: PByte;
 begin
   Result := nil;
-  err := 'BMP non valido';
+  err := 'invalid BMP';
   if Length(buf) < 26 then Exit;
   offBits := RdU32(buf, 10);
   hsize := RdU32(buf, 14);
@@ -163,10 +163,10 @@ begin
   if (w <= 0) or (h <= 0) then Exit;
   if not (bpp in [1, 4, 8, 16, 24, 32]) then
   begin
-    err := Format('BMP a %d bpp non supportato', [bpp]); Exit;
+    err := Format('unsupported BMP bit depth: %d bpp', [bpp]); Exit;
   end;
   palOfs := 14 + hsize;
-  // maschere
+  // masks
   rm := 0; gm := 0; bm := 0;
   if bpp = 16 then begin rm := $7C00; gm := $03E0; bm := $001F; end
   else if bpp = 32 then begin rm := $FF0000; gm := $FF00; bm := $FF; end;
@@ -184,16 +184,16 @@ begin
   end
   else if not (compr in [0, 1, 2]) then
   begin
-    err := 'compressione BMP non supportata'; Exit;
+    err := 'unsupported BMP compression'; Exit;
   end;
-  // a 16 bpp FreeImage tiene i dati grezzi (RGB555 o RGB565)
+  // at 16 bpp FreeImage keeps the raw data (RGB555 or RGB565)
   Result := TDib.Create(w, h, bpp);
   FillChar(Result.Pal, SizeOf(Result.Pal), 0);
   if bpp <= 8 then
   begin
     if clrUsed = 0 then ncol := 1 shl bpp else ncol := clrUsed;
     if ncol > 1 shl bpp then ncol := 1 shl bpp;
-    // voci oltre clrUsed: rampa di grigi di FreeImage_Allocate
+    // entries beyond clrUsed: FreeImage_Allocate grey ramp
     for i := ncol to (1 shl bpp) - 1 do
     begin
       v := i * 255 div ((1 shl bpp) - 1);
@@ -216,7 +216,7 @@ begin
   srcPitch := DibAlign(w, bpp);
   if offBits + srcPitch * h > Length(buf) then
   begin
-    FreeAndNil(Result); err := 'BMP troncato'; Exit;
+    FreeAndNil(Result); err := 'truncated BMP'; Exit;
   end;
   rsI := MaskShift(rm, rbI); gsI := MaskShift(gm, gbI); bsI := MaskShift(bm, bbI);
   for y := 0 to h - 1 do
@@ -263,7 +263,7 @@ begin
   if h > ADAM_SY[pass] then ph := (h - ADAM_SY[pass] + ADAM_DY[pass] - 1) div ADAM_DY[pass] else ph := 0;
 end;
 
-{ De-filtraggio PNG sul posto di hh righe da rb byte (+1 di tipo filtro), da ofs. }
+{ In-place PNG unfiltering of hh rows of rb bytes (+1 filter type byte), starting at ofs. }
 procedure DefilterRows(var raw: TBytes; ofs, rb, hh, bppB: Integer);
 var
   x, y, a, b, c: Integer;
@@ -309,7 +309,7 @@ var
 begin
   Result := nil;
   hasTrns := False;
-  err := 'PNG non valido';
+  err := 'invalid PNG';
   if (Length(buf) < 33) or (buf[1] <> Ord('P')) or (buf[2] <> Ord('N')) then Exit;
   p := 8; w := 0; h := 0; depth := 0; ctype := 0; interlace := 0; ncol := 0;
   idatLen := 0; SetLength(idat, 0);
@@ -357,7 +357,7 @@ begin
   else
     Exit;
   end;
-  bpp := chans * depth;                 // bit per pixel nel file
+  bpp := chans * depth;                 // bits per pixel in the file
   rowB := (w * bpp + 7) div 8;
   bppB := (bpp + 7) div 8;
   if interlace = 0 then
@@ -366,13 +366,13 @@ begin
     SetLength(raw, rawLen);
     if uncompress(PChar(@raw[0]), rawLen, PChar(@idat[0]), idatLen) <> Z_OK then
     begin
-      err := 'PNG: errore di decompressione'; Exit;
+      err := 'PNG: decompression error'; Exit;
     end;
     DefilterRows(raw, 0, rowB, h, bppB);
   end
   else
   begin
-    // Adam7: 7 sottoimmagini, de-filtrate una per una e poi ricomposte
+    // Adam7: 7 sub-images, unfiltered one by one and then reassembled
     total := 0;
     for pass := 0 to 6 do
     begin
@@ -383,7 +383,7 @@ begin
     rawLen := total;
     if (total = 0) or (uncompress(PChar(@ilc[0]), rawLen, PChar(@idat[0]), idatLen) <> Z_OK) then
     begin
-      err := 'PNG: errore di decompressione'; Exit;
+      err := 'PNG: decompression error'; Exit;
     end;
     SetLength(raw, (rowB + 1) * h);
     FillChar(raw[0], Length(raw), 0);
@@ -414,18 +414,18 @@ begin
       Inc(o, (prb + 1) * ph);
     end;
   end;
-  // conversione nel formato FreeImage
+  // conversion to the FreeImage layout
   if (ctype = 3) or ((ctype = 0) and (depth <= 8)) then
   begin
     if (depth = 2) or ((ctype = 3) and hasTrns and (depth < 8)) then
     begin
-      // FreeImage: 2 bit, o palettizzata con tRNS sotto 8 bit -> espansa a 8 bpp
+      // FreeImage: 2-bit, or paletted with tRNS below 8 bits -> expanded to 8 bpp
       Result := TDib.Create(w, h, 8);
       for y := 0 to h - 1 do
         for x := 0 to w - 1 do
         begin
           v := (raw[y * (rowB + 1) + 1 + (x * depth) shr 3] shr (8 - depth - (x * depth) and 7)) and ((1 shl depth) - 1);
-          // grigio a 2 bit: FreeImage espande i valori a 8 bit (0,85,170,255)
+          // 2-bit grey: FreeImage expands the values to 8 bits (0,85,170,255)
           if ctype = 0 then v := v * 85;
           Result.Data[y * Result.Pitch + x] := v;
         end;
@@ -439,7 +439,7 @@ begin
     end;
     if ctype = 3 then
     begin
-      // voci oltre PLTE: rampa di grigi di FreeImage_Allocate
+      // entries beyond PLTE: FreeImage_Allocate grey ramp
       for i := ncol to (1 shl Result.Bpp) - 1 do
       begin
         v := i * 255 div ((1 shl Result.Bpp) - 1);
@@ -462,7 +462,7 @@ begin
   end
   else
   begin
-    // truecolor: 24 bpp (RGB) o 32 bpp (con alfa), ordine BGR(A)
+    // truecolor: 24 bpp (RGB) or 32 bpp (with alpha), BGR(A) order
     if (ctype = 4) or (ctype = 6) then Result := TDib.Create(w, h, 32)
     else Result := TDib.Create(w, h, 24);
     for y := 0 to h - 1 do
@@ -473,7 +473,7 @@ begin
       begin
         if depth = 16 then
         begin
-          // si tiene il byte alto di ogni canale
+          // keep the high byte of each channel
           case ctype of
             0: begin d[0] := cur[0]; d[1] := cur[0]; d[2] := cur[0]; Inc(cur, 2); end;
             2: begin d[2] := cur[0]; d[1] := cur[2]; d[0] := cur[4]; Inc(cur, 6); end;
@@ -501,14 +501,14 @@ begin
   Result := nil;
   if not ReadFileBytes(fname, buf) then
   begin
-    err := 'impossibile leggere ' + fname; Exit;
+    err := 'cannot read ' + fname; Exit;
   end;
   if (Length(buf) >= 8) and (buf[0] = $89) and (buf[1] = Ord('P')) then
     Result := LoadPNG(buf, err)
   else if (Length(buf) >= 2) and (buf[0] = Ord('B')) and (buf[1] = Ord('M')) then
     Result := LoadBMP(buf, err)
   else
-    err := 'formato non supportato (solo BMP e PNG): ' + fname;
+    err := 'unsupported format (BMP and PNG only): ' + fname;
 end;
 
 end.

@@ -1,97 +1,97 @@
 # img2fpc
 
-Convertitore di immagini per **Nintendo DS / GBA** pensato per **Free Pascal** (fpc4nds).
-Legge BMP e PNG e produce i dati grafici (tile, mappe, bitmap, palette) come sorgente assembler GNU (`.s`)
-più un include Pascal (`.inc`) con le dichiarazioni `cvar; external;`.
+Image converter for **Nintendo DS / GBA** designed for **Free Pascal** (fpc4nds).
+It reads BMP and PNG files and produces the graphics data (tiles, maps, bitmaps, palettes) as GNU assembler
+source (`.s`) plus a Pascal include (`.inc`) with the `cvar; external;` declarations.
 
-È un sostituto di [grit_fpc](https://github.com/flodd/grit_fpc) ridotto all'essenziale per Pascal:
-stesse opzioni, stessi file `.grit`, **stesso output byte per byte**, ma senza dipendenze
-(niente FreeImage, niente C++): un solo eseguibile statico di circa 300 KB, scritto in Free Pascal.
+It is a replacement for [grit_fpc](https://github.com/flodd/grit_fpc) trimmed down to what Pascal needs:
+same options, same `.grit` files, **same output byte for byte**, but with no dependencies
+(no FreeImage, no C++): a single static executable of about 300 KB, written in Free Pascal.
 
-## Compilazione
+## Building
 
-Serve Free Pascal 3.2 o successivo.
-
-```sh
-make            # crea bin/img2fpc
-make test       # confronta l'output con quello di grit_fpc sulle immagini degli esempi fpc4nds
-make install    # installa in /usr/local/bin (PREFIX=... per cambiare)
-```
-
-Senza make: `fpc -O2 -FUbuild -obin/img2fpc src/img2fpc.lpr`.
-
-## Uso
+Requires Free Pascal 3.2 or later.
 
 ```sh
-img2fpc <immagine.png|bmp> [opzioni] [-ff<file.grit>]
+make            # builds bin/img2fpc
+make test       # compares the output with grit_fpc's on the images of the fpc4nds examples
+make install    # installs to /usr/local/bin (set PREFIX=... to change)
 ```
 
-Le opzioni sono quelle di grit. Se esiste `<immagine>.grit` (o il file indicato con `-ff`) le opzioni
-vengono lette anche da lì. Esempio tipico negli esempi fpc4nds:
+Without make: `fpc -O2 -FUbuild -obin/img2fpc src/img2fpc.lpr`.
+
+## Usage
+
+```sh
+img2fpc <image.png|bmp> [options] [-ff<file.grit>]
+```
+
+The options are grit's. If `<image>.grit` exists (or the file given with `-ff`), options are
+also read from it. Typical use in the fpc4nds examples:
 
 ```sh
 img2fpc drunkenlogo.png -fp -fts -ff drunkenlogo.grit -obuild/drunkenlogo
-# -> build/drunkenlogo.s  e  build/drunkenlogo.inc  (la directory build deve esistere)
+# -> build/drunkenlogo.s  and  build/drunkenlogo.inc  (the build directory must exist)
 ```
 
 ```pascal
 {$include drunkenlogo.inc}
 ...
-// bitmap 16 bpp compresso LZ77 (-gB16 -gzl nel .grit)
+// 16 bpp bitmap, LZ77 compressed (-gB16 -gzl in the .grit)
 decompress(@drunkenlogoBitmap, bgGetGfxPtr(bg), LZ77Vram);
 ```
 
-Per passare da grit_fpc a img2fpc basta sostituire il nome dell'eseguibile nei Makefile/script di build.
+To switch from grit_fpc to img2fpc, just replace the executable name in your Makefiles/build scripts.
 
-### Opzioni supportate
+### Supported options
 
-| Gruppo | Opzioni |
+| Group | Options |
 |---|---|
-| Grafica | `-g` `-g!` `-gt` `-gb` `-gB{1,2,4,8,16}` `-gT{colore\|!}` `-ga{n}` `-gA{n}` `-gu{8,16,32}` `-gz{!,l,r,0}` |
+| Graphics | `-g` `-g!` `-gt` `-gb` `-gB{1,2,4,8,16}` `-gT{color\|!}` `-ga{n}` `-gA{n}` `-gu{8,16,32}` `-gz{!,l,r,0}` |
 | Palette | `-p` `-p!` `-ps{n}` `-pe{n}` `-pn{n}` `-pT{n}` `-pu{8,16,32}` `-pz{!,l,r,0}` |
-| Mappa | `-m` `-m!` `-mR{!,4,8,a,t,f,p}` `-mL{f,s,a}` `-mB{formato}` `-ma{n}` `-mp{n}` `-mu{8,16,32}` `-mz{!,l,r,0}` |
-| Meta-tile | `-Mw{n}` `-Mh{n}` `-MRp` |
+| Map | `-m` `-m!` `-mR{!,4,8,a,t,f,p}` `-mL{f,s,a}` `-mB{format}` `-ma{n}` `-mp{n}` `-mu{8,16,32}` `-mz{!,l,r,0}` |
+| Metatiles | `-Mw{n}` `-Mh{n}` `-MRp` |
 | Area | `-al` `-ar` `-aw` `-at` `-ab` `-ah` |
-| Tile | `-tw{n}` `-th{n}` `-tc` |
-| Globali | `-U{8,16,32}` `-Z{!,l,r,0}` |
-| File | `-fts` `-ft!` `-fh!` `-fp` `-o{nome}` `-s{simbolo}` `-ff{file}` |
+| Tiles | `-tw{n}` `-th{n}` `-tc` |
+| Global | `-U{8,16,32}` `-Z{!,l,r,0}` |
+| Files | `-fts` `-ft!` `-fh!` `-fp` `-o{name}` `-s{symbol}` `-ff{file}` |
 
-Compressione: `l` = LZ77 (compatibile BIOS, VRAM-safe), `r` = RLE, `0` = solo header, `!` = nessuna.
+Compression: `l` = LZ77 (BIOS compatible, VRAM-safe), `r` = RLE, `0` = header only, `!` = none.
 
-L'header Pascal viene sempre generato (salvo `-fh!`); `-fp` è accettato per compatibilità.
+The Pascal header is always generated (unless `-fh!`); `-fp` is accepted for compatibility.
 
-### Non supportato
+### Not supported
 
-Compressione Huffman, texture NDS `a3i5`/`a5i3`/`4x4`, formato GRF/RIFF, output C/binario/GBFS,
-modalità multi-file/condivise (`-fx`, `-gS`, `-pS`, `-O`, `-S`), formati immagine diversi da BMP e PNG.
-Nessuna di queste funzioni è usata dagli esempi di fpc4nds; img2fpc le ignora o le rifiuta.
+Huffman compression, NDS `a3i5`/`a5i3`/`4x4` textures, GRF/RIFF format, C/binary/GBFS output,
+multi-file/shared modes (`-fx`, `-gS`, `-pS`, `-O`, `-S`), image formats other than BMP and PNG.
+None of these is used by the fpc4nds examples; img2fpc ignores or rejects them.
 
-## Compatibilità con grit_fpc
+## Compatibility with grit_fpc
 
-- Le 28 immagini degli esempi fpc4nds (`tests/cases`) producono output identico a grit_fpc
-  (esclusa la riga `Time-stamp` nel commento d'intestazione).
-- Durante lo sviluppo img2fpc è stato confrontato con grit_fpc su oltre 300 combinazioni di opzioni e
-  immagini (palette a 1/2/4/8 bit, truecolor, alfa, PNG interlacciati, mappe ridotte, meta-tile, compressione…).
-  L'unica differenza è il riempimento finale dei dati compressi LZ77/RLE: grit vi lascia byte di memoria
-  non inizializzata, img2fpc scrive zeri (il decompressore li ignora).
-- Il comportamento del loader di FreeImage è riprodotto dove influisce sull'output (rampa di grigi
-  nelle voci di palette non definite, PNG a 2 bit portati a 8 bpp, ecc.).
+- The 28 images of the fpc4nds examples (`tests/cases`) produce output identical to grit_fpc
+  (except the `Time-stamp` line in the header comment).
+- During development img2fpc was compared with grit_fpc on more than 300 combinations of options and
+  images (1/2/4/8-bit palettes, truecolor, alpha, interlaced PNGs, reduced maps, metatiles, compression…).
+  The only difference is the trailing padding of LZ77/RLE compressed data: grit leaves uninitialized
+  memory there, img2fpc writes zeros (the decompressor ignores them).
+- FreeImage loader behaviour is reproduced where it affects the output (grey ramp in undefined
+  palette entries, 2-bit PNGs promoted to 8 bpp, etc.).
 
-Dettagli in [docs/NOTE_PORTING.md](docs/NOTE_PORTING.md); studio di fattibilità iniziale in
-[docs/STUDIO_FATTIBILITA.md](docs/STUDIO_FATTIBILITA.md).
+Details in [docs/PORTING_NOTES.md](docs/PORTING_NOTES.md); initial feasibility study in
+[docs/FEASIBILITY_STUDY.md](docs/FEASIBILITY_STUDY.md).
 
-## Struttura
+## Layout
 
 ```
-src/img2fpc.lpr   programma principale, lettura argomenti e file .grit
-src/gp_grit.pas   opzioni, validazione, preparazione dati (tile, mappe, palette), export .s/.inc
-src/gp_dib.pas    immagine in memoria, conversioni di formato, quantizzatore di Wu
-src/gp_load.pas   loader BMP e PNG
-src/gp_cprs.pas   compressione LZ77 e RLE
-tests/            immagini degli esempi fpc4nds con l'output di riferimento di grit_fpc
+src/img2fpc.lpr   main program, argument and .grit file parsing
+src/gp_grit.pas   options, validation, data preparation (tiles, maps, palettes), .s/.inc export
+src/gp_dib.pas    in-memory image, format conversions, Wu quantizer
+src/gp_load.pas   BMP and PNG loaders
+src/gp_cprs.pas   LZ77 and RLE compression
+tests/            images from the fpc4nds examples with grit_fpc reference output
 ```
 
-## Licenza
+## License
 
-MIT, come grit. Vedi [LICENSE](LICENSE).
-Basato su grit di Jasper Vijn (Cearn) e sulla variante grit_fpc.
+MIT, like grit. See [LICENSE](LICENSE).
+Based on grit by Jasper Vijn (Cearn) and its grit_fpc variant.

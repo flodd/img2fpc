@@ -1,5 +1,5 @@
-{ img2fpc - opzioni, validazione, preparazione dati ed export .s/.inc.
-  Porting fedele della parte di grit usata dagli esempi Pascal (fpc4nds). }
+{ img2fpc - options, validation, data preparation and .s/.inc export.
+  Faithful port of the part of grit used by the Pascal examples (fpc4nds). }
 unit gp_grit;
 
 {$mode objfpc}{$H+}{$R-}{$Q-}
@@ -23,8 +23,8 @@ type
   end;
 
   TRec = record
-    data: TBytes;          // buffer allineato a 4
-    size: Integer;         // dimensione logica (rec_size)
+    data: TBytes;          // 4-byte aligned buffer
+    size: Integer;         // logical size (rec_size)
   end;
 
   TGrit = record
@@ -58,7 +58,7 @@ function GritPrep(var gr: TGrit): Boolean;
 function GritExport(var gr: TGrit): Boolean;
 procedure GritFree(var gr: TGrit);
 
-{ CLI in stile grit: match per prefisso sul primo argomento (da indice 1). }
+{ grit-style CLI: prefix match on the first matching argument (from index 1). }
 function CliFind(const key: string; const args: TArgs): Integer;
 function CliBool(const key: string; const args: TArgs): Boolean;
 function CliInt(const key: string; const args: TArgs; dflt: Integer): Integer;
@@ -184,7 +184,7 @@ end;
 
 { ------------------------------------------------------------- path }
 
-function PathGetExtPos(const p: string): Integer;   // indice dopo il '.', 0 se assente
+function PathGetExtPos(const p: string): Integer;   // index after the '.', 0 if none
 var
   i, s: Integer;
 begin
@@ -280,7 +280,7 @@ begin
   y := (y and not (m shl shift)) or ((x and m) shl shift);
 end;
 
-{ Formato voci mappa "((\d):)?([iphv_]\d*)+", campi big-endian allineati a destra
+{ Map entry format "((\d):)?([iphv_]\d*)+", big-endian fields, right-aligned
   (grit_parse_mapsel_format). }
 procedure ParseMapselFormat(const key: string; out mf: TMapselFmt);
 var
@@ -320,7 +320,7 @@ begin
       'v': begin mf.vfShift := pos; mf.vfLen := val; end;
       '_': ;
     else
-      WriteLn(StdErr, 'img2fpc: opzione mapsel sconosciuta ', Chr(c));
+      WriteLn(StdErr, 'img2fpc: unknown mapsel option ', Chr(c));
       val := 0;
     end;
     Inc(pos, val);
@@ -329,7 +329,7 @@ begin
   mf.pbShift := pos - mf.pbLen - mf.pbShift;
   mf.hfShift := pos - mf.hfLen - mf.hfShift;
   mf.vfShift := pos - mf.vfLen - mf.vfShift;
-  // come grit su x86_64: sizeof(long) = 8, quindi nBits > 8 viene ignorato
+  // like grit on x86_64: sizeof(long) = 8, so nBits > 8 is ignored
   if (nBits < pos) or (nBits > 8) then nBits := pos;
   if nBits < 8 then
   begin
@@ -386,7 +386,7 @@ begin
   begin
     gr.palHasAlpha := True; gr.palAlphaId := val;
   end;
-  // --- grafica
+  // --- graphics
   if not CliBool('-g!', args) then
   begin
     gr.gfxProcMode := EXPORT_;
@@ -406,7 +406,7 @@ begin
   begin
     if SameText(s, 'a3i5') or SameText(s, 'a5i3') or SameText(s, '4x4') then
     begin
-      ErrMsg := 'i formati texture (-gB' + s + ') non sono supportati';
+      ErrMsg := 'texture formats (-gB' + s + ') are not supported';
       Exit(False);
     end;
     val := CliInt('-gB', args, 0);
@@ -423,7 +423,7 @@ begin
     else
       gr.gfxMode := GFX_BMP_A;
   end;
-  // --- mappa
+  // --- map
   if (not CliBool('-m', args)) or CliBool('-m!', args) then
     gr.mapProcMode := EXCLUDE
   else
@@ -458,7 +458,7 @@ begin
       ParseMapselFormat(s, mf);
       if not (mf.bitDepth in [8, 16]) then
       begin
-        ErrMsg := Format('-mB%s: voci di mappa a %d bit non supportate (solo 8 o 16)', [s, mf.bitDepth]);
+        ErrMsg := Format('-mB%s: %d-bit map entries not supported (8 or 16 only)', [s, mf.bitDepth]);
         Exit(False);
       end;
     end;
@@ -509,12 +509,12 @@ begin
       '!': gr.bExport := False;
       's': ;
     else
-      ErrMsg := 'tipo di file -ft' + s + ' non supportato (solo -fts)';
+      ErrMsg := 'file type -ft' + s + ' not supported (-fts only)';
       Exit(False);
     end;
   if CliBool('-fr', args) then
   begin
-    ErrMsg := 'formato GRF (-fr) non supportato';
+    ErrMsg := 'GRF format (-fr) not supported';
     Exit(False);
   end;
   gr.symName := CliStr('-s', args, '', f);
@@ -533,7 +533,7 @@ begin
   begin
     if (gr.srcPath = '') and (gr.dstPath = '') then
     begin
-      ErrMsg := 'nessun percorso'; Exit;
+      ErrMsg := 'no path'; Exit;
     end;
     if gr.dstPath = '' then
       gr.dstPath := Copy(gr.srcPath, LastDelimiter('/', gr.srcPath) + 1, MaxInt);
@@ -551,7 +551,7 @@ begin
         gr.palProcMode := EXCLUDE;
       end;
   else
-    ErrMsg := Format('bpp non valido: %d', [gr.gfxBpp]); Exit;
+    ErrMsg := Format('invalid bpp: %d', [gr.gfxBpp]); Exit;
   end;
   if gr.palProcMode <> EXCLUDE then
   begin
@@ -618,9 +618,9 @@ type
 const
   TMAP_TILE = 1; TMAP_FLIP = 2; TMAP_PBANK = 4; TMAP_COLMAJOR = $80;
 
-{ Riduzione dei tile. Equivalente a tmap_init_from_dib + dib_find di cldib,
-  ma con ricerca via hash: i tile nel set sono unici (a meno della maschera),
-  quindi il primo match per indice coincide con l'unico match. }
+{ Tile reduction. Equivalent to cldib's tmap_init_from_dib + dib_find,
+  but with a hash lookup: tiles in the set are unique (up to the mask),
+  so the first match by index is the only match. }
 function TmapInitFromDib(dib: TDib; tileW, tileH, flags: Integer): TTilemap;
 var
   mapW, mapH, mapN, nb, tmpP, tileS, rowB, rdxN, hsize, hmask: Integer;
@@ -841,7 +841,7 @@ begin
     end;
 end;
 
-{ -------------------------------------------------------- compressione }
+{ --------------------------------------------------------- compression }
 
 function GritCompress(var rec: TRec; mode: Integer): Boolean;
 var
@@ -862,7 +862,7 @@ begin
         rec.data := d; rec.size := Length(d);
       end;
   else
-    ErrMsg := 'compressione Huffman non supportata';
+    ErrMsg := 'Huffman compression not supported';
     Result := False;
   end;
 end;
@@ -896,7 +896,7 @@ begin
         gr.gfxAlphaColor := d.Pal[gr.palAlphaId];
       end;
       d.Free;
-      if d2 = nil then begin ErrMsg := 'conversione bpp fallita'; Exit; end;
+      if d2 = nil then begin ErrMsg := 'bpp conversion failed'; Exit; end;
       d := d2;
     end;
     n := d.SizeImg div 2;
@@ -923,7 +923,7 @@ begin
   begin
     if not DibConvert(d, 8) then
     begin
-      d.Free; ErrMsg := 'conversione bpp fallita'; Exit;
+      d.Free; ErrMsg := 'bpp conversion failed'; Exit;
     end;
   end;
   if d.Bpp = 8 then
@@ -972,11 +972,11 @@ begin
   Result := True;
   if bMeta and not DibRedim(gr.dib, frameW, frameH, 0) then
   begin
-    ErrMsg := 'meta-tiling fallito'; Exit(False);
+    ErrMsg := 'meta-tiling failed'; Exit(False);
   end;
   if bTile and not DibRedim(gr.dib, tileW, tileH, 0) then
   begin
-    ErrMsg := 'tiling fallito'; Exit(False);
+    ErrMsg := 'tiling failed'; Exit(False);
   end;
 end;
 
@@ -987,7 +987,7 @@ var
   flags, bw, bh: Integer;
 begin
   Result := True;
-  if gr.dib.Bpp < 8 then Exit;     // come grit: niente mappa sotto 8 bpp
+  if gr.dib.Bpp < 8 then Exit;     // like grit: no map below 8 bpp
   work := gr.dib;
   if gr.mapLayout = MAP_REG then
   begin
@@ -999,7 +999,7 @@ begin
     end;
     if not DibRedim(work, bw, bh, 0) then
     begin
-      gr.dib := work; ErrMsg := 'tiling SBB fallito'; Exit(False);
+      gr.dib := work; ErrMsg := 'SBB tiling failed'; Exit(False);
     end;
   end;
   if gr.metaWidth * gr.metaHeight > 1 then
@@ -1049,7 +1049,7 @@ begin
   rec.size := dstS;
   if (srcB = 8) and (dstB <> 8) then
   begin
-    // data_bit_pack, ordine little-endian (pixel 0 nei bit bassi)
+    // data_bit_pack, little-endian order (pixel 0 in the low bits)
     base := gr.gfxOffset; base0 := gr.gfxIsOffsetOnZero;
     dmask := (1 shl dstB) - 1;
     buf := 0; sh := 0; o := 0;
@@ -1155,12 +1155,12 @@ begin
   AssignFile(f, fname);
   {$I-}
   Rewrite(f, 1);
-  if IOResult <> 0 then begin ErrMsg := 'impossibile scrivere ' + fname; Exit; end;
+  if IOResult <> 0 then begin ErrMsg := 'cannot write ' + fname; Exit; end;
   if o.n > 0 then BlockWrite(f, o.s[1], o.n);
   CloseFile(f);
   {$I+}
   Result := IOResult = 0;
-  if not Result then ErrMsg := 'errore di scrittura su ' + fname;
+  if not Result then ErrMsg := 'write error on ' + fname;
 end;
 
 type
@@ -1301,7 +1301,7 @@ begin
   len := (len + chunk - 1) div chunk * chunk;
   cols := cols * chunk;
   hdr := #10#9 + GasTypes[chunk] + ' 0x';
-  // capienza: ~ (2*chunk+3) caratteri per elemento
+  // capacity: ~ (2*chunk+3) characters per element
   if o.n + (len div chunk) * (2 * chunk + 4) + len div cols * 12 + 64 > Length(o.s) then
     SetLength(o.s, o.n + (len div chunk) * (2 * chunk + 4) + len div cols * 12 + 4096);
   ii := 0;

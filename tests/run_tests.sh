@@ -1,5 +1,5 @@
 #!/bin/sh
-# Confronta l'output di img2fpc con i golden di grit_fpc (riga Time-stamp esclusa).
+# Compares img2fpc output with the grit_fpc golden files (Time-stamp line excluded).
 cd "$(dirname "$0")/cases" || exit 1
 BIN="$(cd ../.. && pwd)/bin/img2fpc"
 ok=0; fail=0
@@ -19,5 +19,5 @@ for d in */; do
     rm -f out/.g out/.o )
   if [ $? -eq 0 ]; then ok=$((ok+1)); else fail=$((fail+1)); echo "DIFF: $d"; fi
 done
-echo "OK: $ok  FALLITI: $fail"
+echo "PASSED: $ok  FAILED: $fail"
 [ $fail -eq 0 ]

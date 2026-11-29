@@ -1,5 +1,5 @@
-{ img2fpc - DIB minimale (immagine top-down) e conversioni.
-  Porting fedele di cldib (core/conv/wu) da grit. }
+{ img2fpc - minimal DIB (top-down image) and conversions.
+  Faithful port of grit's cldib (core/conv/wu). }
 unit gp_dib;
 
 {$mode objfpc}{$H+}{$R-}{$Q-}
@@ -31,9 +31,9 @@ function SwapRGB16(c: Word): Word; inline;
 function DibCopy(src: TDib; l, t, r, b: Integer): TDib;
 procedure DibHFlip(d: TDib);
 procedure DibVFlip(d: TDib);
-{ Restituisce una nuova DIB convertita (nil se non supportata). }
+{ Returns a new converted DIB (nil if unsupported). }
 function DibConvertCopy(src: TDib; dstB: Integer): TDib;
-{ Converte sul posto; False se fallisce. }
+{ Converts in place; False on failure. }
 function DibConvert(var d: TDib; dstB: Integer): Boolean;
 function DibRedim(var d: TDib; dstW, tileH, tileN: Integer): Boolean;
 
@@ -76,7 +76,7 @@ begin
   if Length(Data) > 0 then FillChar(Data[0], Length(Data), 0);
   FillChar(Pal, SizeOf(Pal), 0);
   for i := 0 to NClrs - 1 do
-    Pal[i].R := i;            // come cldib: clr[ii] = ii<<16
+    Pal[i].R := i;            // like cldib: clr[ii] = ii<<16
 end;
 
 function TDib.Clone: TDib;
@@ -97,7 +97,7 @@ begin
   Result := @Data[y * Pitch];
 end;
 
-{ Pixel per bpp < 8, ordine bit big-endian (pixel 0 nei bit alti). }
+{ Pixels for bpp < 8, big-endian bit order (pixel 0 in the high bits). }
 function GetPx(d: TDib; x, y: Integer): Integer; inline;
 var
   bit: Integer;
@@ -180,7 +180,7 @@ begin
   end;
 end;
 
-{ ---------------------------------------------------------- conversioni }
+{ ---------------------------------------------------------- conversions }
 
 function BitUnpackCopy(src: TDib; dstB: Integer): TDib;
 var
@@ -269,7 +269,7 @@ begin
   end;
 end;
 
-{ ------------------------------------------------- quantizzatore di Wu }
+{ ------------------------------------------------------ Wu quantizer }
 
 type
   TBox = record
@@ -322,7 +322,7 @@ begin
   end;
 end;
 
-{ Somma di quadrati in precisione Single, passo per passo come in C. }
+{ Sum of squares in Single precision, step by step as in C. }
 function SqSum(a, b, c: Int64): Single; inline;
 var
   fa, fb, fc, s: Single;
@@ -415,7 +415,7 @@ begin
   Result := True;
 end;
 
-{ src: DIB a 24 bpp. }
+{ src: 24 bpp DIB. }
 function WuQuantize(src: TDib; palSize: Integer): TDib;
 var
   qadd: array of Word;
@@ -483,7 +483,7 @@ begin
       end;
     end;
   end;
-  // partizione
+  // partitioning
   FillChar(cube, SizeOf(cube), 0);
   cube[0].r1 := 32; cube[0].g1 := 32; cube[0].b1 := 32;
   nxt := 0;
@@ -640,7 +640,7 @@ begin
       end;
   end;
   nd := TDib.Create(dstW, dstH, d.Bpp);
-  // ripadding come in cldib: copia dstP byte per riga
+  // repadding as in cldib: copy dstP bytes per row
   for ii := 0 to dstH - 1 do
   begin
     n := nd.Pitch;

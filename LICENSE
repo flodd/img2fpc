@@ -1,7 +1,7 @@
 MIT License
 
 Copyright (c) 2026 flodd
-Copyright (c) 2007 J Vijn (grit, da cui img2fpc è derivato)
+Copyright (c) 2007 J Vijn (grit, from which img2fpc is derived)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -22,6 +22,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ---------------------------------------------------------------------------
-Il quantizzatore di colori (src/gp_dib.pas, sezione Wu) è un porting
-dell'implementazione dell'algoritmo di Xiaolin Wu (Graphics Gems II)
-contenuta in FreeImage e copiata in grit (cldib_wu.cpp).
+The color quantizer (src/gp_dib.pas, Wu section) is a port of the
+implementation of Xiaolin Wu's algorithm (Graphics Gems II) found in
+FreeImage and copied into grit (cldib_wu.cpp).
