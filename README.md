@@ -30,15 +30,15 @@ The options are grit's. If `<image>.grit` exists (or the file given with `-ff`),
 also read from it. Typical use in the fpc4nds examples:
 
 ```sh
-img2fpc drunkenlogo.png -fp -fts -ff drunkenlogo.grit -obuild/drunkenlogo
-# -> build/drunkenlogo.s  and  build/drunkenlogo.inc  (the build directory must exist)
+img2fpc yourImage.png -fp -fts -ff yourImage.grit -obuild/yourImage
+# -> build/yourImage.s  and  build/yourImage.inc  (the build directory must exist)
 ```
 
 ```pascal
-{$include drunkenlogo.inc}
+{$include yourImage.inc}
 ...
 // 16 bpp bitmap, LZ77 compressed (-gB16 -gzl in the .grit)
-decompress(@drunkenlogoBitmap, bgGetGfxPtr(bg), LZ77Vram);
+decompress(@yourImageBitmap, bgGetGfxPtr(bg), LZ77Vram);
 ```
 
 To switch from grit_fpc to img2fpc, just replace the executable name in your Makefiles/build scripts.
